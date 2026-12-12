@@ -43,7 +43,7 @@ If a custom domain is added to the Railway web service later, update these in bo
 - **App name:** CloudConnect AI
 - **Category:** Business (secondary: Productivity)
 - **Price:** Free (accounts are provided by the customer's organization; no in-app purchases)
-- **Copyright (Apple):** 2026 *your legal name or company*
+- **Copyright (Apple):** 2026 *your full legal name* (personal account; change to G'SUP ENT LLC after the transfer)
 
 ### Apple App Store
 
@@ -208,7 +208,9 @@ Demo account: the email/password from step 6. Apple also asks for a contact name
 
 ## Steps only Sulli can do
 
-Do them in this order. Steps 2 and 3 take days to approve, so start them first.
+Do them in this order. The accounts are **personal** (in Sulli's own name) so they can be opened today;
+the apps can be moved to G'SUP ENT LLC later (see [Moving to the LLC later](#moving-to-the-llc-later)).
+Steps 2 and 3 need identity checks, so start them first.
 
 ### 1. Support email on the website (5 min)
 
@@ -219,19 +221,24 @@ Both stores require a support contact that is answered.
    Optional: `COMPANY_NAME` = your legal business name (shown on the Privacy and Terms pages).
 3. Click **Deploy** to apply the staged change. Check https://web-production-0cf2f5.up.railway.app/support shows the email.
 
-### 2. Apple Developer Program ($99/year)
+### 2. Apple Developer Program — Individual ($99/year)
 
-1. Go to https://developer.apple.com/programs/enroll and sign in with your Apple Account (two-factor on).
-2. Enroll as an **Organization** if you have a company (needs a free D-U-N-S number; the store shows the
-   company as the seller) or as an **Individual** (fastest; the store shows your personal name).
-3. Pay the fee. Approval usually takes 1–2 days (longer for organizations).
+1. On an iPhone, install the **Apple Developer** app, sign in with your Apple Account (two-factor must be on),
+   then **Account → Enroll Now**. Enrolling in the app is the fastest route (it scans your ID).
+   On a computer: https://developer.apple.com/programs/enroll.
+2. Choose **Individual / Sole Proprietor**. Use your legal name exactly as on your ID — the App Store will show
+   it as the seller under the app name.
+3. Pay the $99. Approval is often the same day and at most about 2 days. You'll get a welcome email.
 
-### 3. Google Play Console ($25 one time)
+### 3. Google Play Console — Personal ($25 one time)
 
 1. Go to https://play.google.com/console/signup with the Google account that should own the app.
-2. Choose **Organization** (needs a D-U-N-S number) or **Personal**. Complete identity verification.
-3. Note: new **personal** accounts must run a *closed test with at least 12 testers for 14 days* before
-   they can publish to production. Organization accounts don't have this requirement.
+2. Choose **Yourself** (personal account). Pay the $25 and complete identity verification (photo ID);
+   this usually takes a few hours to 2 days. Google also verifies a contact phone number and email.
+3. **Important:** personal accounts created after November 2023 must run a **closed test with at least 12
+   testers who stay opted in for 14 days in a row** before Google lets you apply for production.
+   Line up 12+ people with Android phones and Gmail addresses now (staff, friends, family) — this is the
+   longest part of the Android launch, so start the closed test as soon as the first build exists (step 9).
 
 ### 4. Expo account and project link (10 min)
 
@@ -313,10 +320,24 @@ npx eas-cli@latest build --platform android --profile production
    [other declarations](#google-play-other-app-content-declarations).
 4. **Testing → Internal testing → Create release**: upload the `.aab` from step 7 by hand
    (Google requires the first upload in the browser). Later builds: `npx eas-cli@latest submit --platform android --latest`.
-5. Personal account: promote to **Closed testing**, add 12+ testers, keep it running 14 days, then apply for production.
-   Organization account: promote to **Production** → **Send for review**.
+5. Create a **Closed testing** track, add your 12+ testers' Gmail addresses, send them the opt-in link and ask them
+   to install the app. Keep at least 12 opted in for 14 days in a row.
+6. After 14 days: **Dashboard → Apply for production**, answer the short questionnaire about the test,
+   then create a production release from the same build → **Send for review**.
+
+The iPhone app doesn't have this wait: it can go live as soon as Apple approves it (usually 1–2 days).
 
 ---
+
+## Moving to the LLC later
+
+Once G'SUP ENT LLC has its D-U-N-S number (free from Dun & Bradstreet, about 5 business days):
+
+- **Apple:** enroll a new *Organization* developer account for the LLC, then in App Store Connect use
+  **App → App Information → Transfer App** from the personal account. Reviews, ratings and the bundle ID move with it.
+- **Google Play:** create an *Organization* Play Console account for the LLC, then request an app transfer
+  (Play Console Help → *Transfer apps to a different developer account*). Users keep the app and its updates.
+- Update the copyright line and the `COMPANY_NAME` variable on the web service.
 
 ## Good to know
 
