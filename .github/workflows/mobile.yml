@@ -61,4 +61,9 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -workspace ios/CloudConnectAI.xcworkspace -scheme CloudConnectAI -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 \
+            || { grep -E 'error:|fatal error|The following build commands failed' -A3 xcodebuild.log | head -150; tail -60 xcodebuild.log; exit 1; }
+          tail -5 xcodebuild.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-xcodebuild-log, path: apps/mobile/xcodebuild.log, retention-days: 7, if-no-files-found: ignore }
