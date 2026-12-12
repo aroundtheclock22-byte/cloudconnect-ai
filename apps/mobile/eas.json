@@ -1,9 +1,28 @@
 {
-  "cli": { "version": ">= 13.0.0" },
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
   "build": {
-    "development": { "developmentClient": true, "distribution": "internal" },
-    "preview": { "distribution": "internal", "env": { "API_URL": "https://api.staging.cloudconnect.ai" } },
-    "production": { "autoIncrement": true }
+    "base": {
+      "node": "22.23.5",
+      "env": {
+        "API_URL": "https://api-production-f43f6.up.railway.app",
+        "WEB_URL": "https://web-production-0cf2f5.up.railway.app"
+      }
+    },
+    "development": { "extends": "base", "developmentClient": true, "distribution": "internal" },
+    "preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "API_URL": "https://api-staging-ae0c.up.railway.app",
+        "WEB_URL": "https://web-staging-4270.up.railway.app"
+      }
+    },
+    "production": { "extends": "base", "autoIncrement": true, "android": { "buildType": "app-bundle" } }
   },
-  "submit": { "production": { "ios": { "ascAppId": "REPLACE" }, "android": { "track": "production" } } }
+  "submit": {
+    "production": {
+      "android": { "track": "internal", "releaseStatus": "draft" }
+    }
+  }
 }

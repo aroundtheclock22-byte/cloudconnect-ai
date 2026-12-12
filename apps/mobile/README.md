@@ -1,27 +1,28 @@
 # CloudConnect mobile (iOS & Android)
 
-React Native (Expo dev client — native modules required) with:
+React Native with Expo SDK 58 (development builds — native modules are required).
+Publishing steps, listing copy and privacy answers: [`docs/APP_STORE.md`](../../docs/APP_STORE.md).
 
 | Capability | Implementation |
 |---|---|
-| Native calling UI | `react-native-callkeep` → **CallKit** (iOS) / **ConnectionService** (Android, self-managed) |
-| Voice media | `@twilio/voice-react-native-sdk` (Opus, DTLS-SRTP); token from `GET /v1/telephony/token` |
-| Incoming calls | PushKit VoIP push (iOS) / FCM high-priority (Android), registered by the Voice SDK |
+| Calls | `@twilio/voice-react-native-sdk` — CallKit on iOS, ConnectionService on Android, Opus + DTLS-SRTP |
+| Incoming calls | PushKit VoIP push (iOS) / FCM (Android); voice token from `GET /v1/telephony/token?platform=ios|android` |
 | Push notifications | `expo-notifications`; device token registered via `POST /v1/devices` |
-| Offline support | GET cache + mutation outbox in AsyncStorage, replayed on reconnect (`src/lib/api.ts`) |
-| Secure storage | Refresh token in Keychain/Keystore (`expo-secure-store`), Face ID / biometrics unlock |
-| CarPlay | Automatic for CallKit apps with `com.apple.developer.carplay-communication` entitlement |
-| Siri | CallKit `INStartCallIntent` + App Intents (`ios/Intents`) |
-| Widgets | WidgetKit extension (`ios/CloudConnectWidget`), data shared via App Group |
-| Apple Watch | watchOS companion (`ios/CloudConnectWatch`) via WatchConnectivity |
-| Video meetings | Opens the meeting room (LiveKit); native `@livekit/react-native` room is the next step |
+| Offline | GET cache + text outbox in AsyncStorage, replayed on reconnect (`src/lib/api.ts`) |
+| Secure storage | Refresh token in Keychain/Keystore (`expo-secure-store`); optional Face ID / fingerprint app lock |
+| Account deletion | Settings → Delete account (`DELETE /v1/auth/me`) |
+| Web preview | `*.web.ts(x)` stubs let the same screens run in a browser for store screenshots |
 
 ```bash
-pnpm install          # inside apps/mobile (not part of the root workspace)
-npx expo prebuild     # generates ios/ & android/ native projects, then add the widget/watch targets in Xcode
-eas build -p ios --profile production
-eas build -p android --profile production
+npm ci                                   # this app is not part of the pnpm workspace
+npm run typecheck
+npx expo prebuild --clean                # generates ios/ and android/ (git-ignored)
+npx expo run:ios | npx expo run:android  # local dev build (Xcode / Android Studio)
+npx eas-cli build -p ios --profile production
+npx eas-cli build -p android --profile production
 ```
 
-> The Swift extension targets (widget, intents, watch) must be added to the generated Xcode project
-> (File → New → Target) and pointed at these sources; they are not wired by `expo prebuild`.
+Configuration lives in `app.config.ts` (API/web URLs default to production; the `preview` EAS profile points at staging).
+`google-services.json` is optional: without it the Android app works but incoming calls only ring while it is open.
+
+`native-extensions/` holds Swift sources for a widget, Siri intents and a watchOS app, planned for a later release.

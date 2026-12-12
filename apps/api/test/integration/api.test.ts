@@ -127,6 +127,28 @@ describe('social sign-in (OIDC)', () => {
   });
 });
 
+describe('account deletion (App Store / Google Play requirement)', () => {
+  it('lets a user delete their own account and blocks orphaning an organization', async () => {
+    const o = await signup(http);
+    const inv = await request(http).post('/v1/users').set(auth(o.token)).send({ email: `del-${Date.now()}@example.com`, firstName: 'Del', role: 'AGENT' }).expect(201);
+    const agent = await request(http).post('/v1/auth/login').send({ email: inv.body.email, password: inv.body.tempPassword }).expect(200);
+    await request(http).post('/v1/devices').set(auth(agent.body.accessToken)).send({ kind: 'ios', name: 'iPhone app', pushToken: 'apns-token' }).expect(201);
+
+    await request(http).delete('/v1/auth/me').set(auth(o.token)).send({ password: 'Sup3rSecret!x' }).expect(409); // sole owner with members
+    await request(http).delete('/v1/auth/me').set(auth(agent.body.accessToken)).send({ password: 'wrong' }).expect(401);
+    await request(http).delete('/v1/auth/me').set(auth(agent.body.accessToken)).send({ password: inv.body.tempPassword }).expect(204);
+
+    await request(http).post('/v1/auth/login').send({ email: inv.body.email, password: inv.body.tempPassword }).expect(401);
+    await request(http).post('/v1/auth/refresh').send({ refreshToken: agent.body.refreshToken }).expect(401);
+    const users = await request(http).get('/v1/users').set(auth(o.token)).expect(200);
+    const rows = Array.isArray(users.body) ? users.body : users.body.data;
+    expect(rows.some((u: any) => u.email === inv.body.email)).toBe(false);
+
+    await request(http).delete('/v1/auth/me').set(auth(o.token)).send({ password: 'Sup3rSecret!x' }).expect(204); // now the only member
+    await request(http).post('/v1/auth/login').send({ email: o.email, password: 'Sup3rSecret!x' }).expect(401);
+  });
+});
+
 describe('RBAC & tenancy', () => {
   it('prevents privilege escalation and enforces permissions', async () => {
     const o = await signup(http);

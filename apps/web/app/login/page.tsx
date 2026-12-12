@@ -71,6 +71,7 @@ export default function Login() {
           <p className="text-center text-sm text-slate-500">
             {mode === 'login' ? <>New to CloudConnect? <button type="button" className="font-medium text-brand-600" onClick={() => setMode('signup')}>Create an account</button></> : <>Already have an account? <button type="button" className="font-medium text-brand-600" onClick={() => setMode('login')}>Sign in</button></>}
           </p>
+          <p className="text-center text-xs text-slate-400"><a href="/privacy" className="hover:underline">Privacy</a> · <a href="/terms" className="hover:underline">Terms</a> · <a href="/support" className="hover:underline">Support</a></p>
         </form>
       </div>
     </div>

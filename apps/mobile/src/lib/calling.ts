@@ -1,63 +1,50 @@
 /**
- * Native calling: Twilio Voice RN SDK for media (Opus/SRTP) + react-native-callkeep, which bridges
- * to CallKit on iOS (lock-screen UI, CarPlay, Siri "call … with CloudConnect", Bluetooth) and
- * ConnectionService on Android (system dialer UI, Android Auto, Wear OS).
- * Incoming calls arrive as PushKit VoIP pushes (iOS) / FCM high-priority data messages (Android).
+ * Native calling with the Twilio Voice React Native SDK. The SDK owns the system call UI:
+ * CallKit on iOS (lock screen, Bluetooth, CarPlay, Recents) and ConnectionService on Android.
+ * Incoming calls arrive as PushKit VoIP pushes (iOS) or FCM data messages (Android).
  */
 import { Platform } from 'react-native';
-import RNCallKeep from 'react-native-callkeep';
-import { Voice, Call, CallInvite } from '@twilio/voice-react-native-sdk';
+import { Call, CallInvite, Voice } from '@twilio/voice-react-native-sdk';
 import { api } from './api';
+import { ANDROID_PUSH } from './config';
 
 export const voice = new Voice();
-const calls = new Map<string, Call>();
-const invites = new Map<string, CallInvite>();
+let current: Call | null = null;
+const callListeners = new Set<(c: Call | null) => void>();
+export const onActiveCall = (fn: (c: Call | null) => void) => { callListeners.add(fn); fn(current); return () => { callListeners.delete(fn); }; };
+const setCurrent = (c: Call | null) => { current = c; callListeners.forEach((fn) => fn(c)); };
 
-export async function setupCallKeep() {
-  await RNCallKeep.setup({
-    ios: { appName: 'CloudConnect', supportsVideo: true, maximumCallGroups: '2', maximumCallsPerCallGroup: '3', includesCallsInRecents: true },
-    android: {
-      alertTitle: 'Calling accounts', alertDescription: 'Allow CloudConnect to manage calls', cancelButton: 'Cancel', okButton: 'OK',
-      selfManaged: true, additionalPermissions: [],
-      foregroundService: { channelId: 'ai.cloudconnect.calls', channelName: 'Ongoing calls', notificationTitle: 'CloudConnect call in progress' },
-    },
-  });
-  RNCallKeep.setAvailable(true);
+const platform = Platform.OS === 'ios' ? 'ios' : 'android';
+const token = async () => (await api<{ token: string }>(`/v1/telephony/token?platform=${platform}`)).token;
+
+function track(call: Call) {
+  setCurrent(call);
+  call.on(Call.Event.Disconnected, () => setCurrent(null));
+  call.on(Call.Event.ConnectFailure, () => setCurrent(null));
 }
 
-export async function registerVoice() {
-  const { token } = await api('/v1/telephony/token');
-  await voice.register(token); // registers the device for incoming-call pushes
-}
-
+/** Must run at startup, before the UI, so incoming calls are handled even from a cold start. */
 export function registerBackgroundHandlers() {
   voice.on(Voice.Event.CallInvite, (invite: CallInvite) => {
-    const uuid = invite.getCallSid();
-    invites.set(uuid, invite);
-    RNCallKeep.displayIncomingCall(uuid, invite.getFrom(), invite.getFrom(), 'number', false);
+    invite.on(CallInvite.Event.Accepted, (call: Call) => track(call));
   });
-  RNCallKeep.addEventListener('answerCall', async ({ callUUID }) => {
-    const inv = invites.get(callUUID);
-    if (inv) { calls.set(callUUID, await inv.accept()); invites.delete(callUUID); }
-  });
-  RNCallKeep.addEventListener('endCall', async ({ callUUID }) => {
-    invites.get(callUUID)?.reject(); invites.delete(callUUID);
-    calls.get(callUUID)?.disconnect(); calls.delete(callUUID);
-  });
-  RNCallKeep.addEventListener('didPerformSetMutedCallAction', ({ muted, callUUID }) => calls.get(callUUID)?.mute(muted));
-  RNCallKeep.addEventListener('didToggleHoldCallAction', ({ hold, callUUID }) => calls.get(callUUID)?.hold(hold));
-  RNCallKeep.addEventListener('didPerformDTMFAction', ({ digits, callUUID }) => calls.get(callUUID)?.sendDigits(digits));
-  // Siri / CarPlay / recents → "Call Olivia with CloudConnect"
-  RNCallKeep.addEventListener('didReceiveStartCallAction', ({ handle }) => { if (handle) startCall(handle).catch(() => undefined); });
 }
 
-export async function startCall(to: string) {
-  const { token } = await api('/v1/telephony/token');
-  const call = await voice.connect(token, { params: { To: to } });
-  const uuid = call.getSid() ?? `${Date.now()}`;
-  calls.set(uuid, call);
-  RNCallKeep.startCall(uuid, to, to, 'number', false);
-  call.on(Call.Event.Connected, () => Platform.OS === 'ios' ? RNCallKeep.reportConnectedOutgoingCallWithUUID(uuid) : RNCallKeep.setCurrentCallActive(uuid));
-  call.on(Call.Event.Disconnected, () => { RNCallKeep.endCall(uuid); calls.delete(uuid); });
-  return uuid;
+/** Registers this device for incoming calls (needs APNs on iOS, Firebase on Android). */
+export async function registerVoice() {
+  if (Platform.OS === 'ios') await voice.initializePushRegistry();
+  if (Platform.OS === 'android' && !ANDROID_PUSH) return false;
+  await voice.register(await token());
+  return true;
+}
+
+export async function unregisterVoice() {
+  if (Platform.OS === 'android' && !ANDROID_PUSH) return;
+  await voice.unregister(await token()).catch(() => undefined);
+}
+
+export async function startCall(to: string, displayName?: string) {
+  const call = await voice.connect(await token(), { params: { To: to }, contactHandle: displayName ?? to, notificationDisplayName: displayName ?? to });
+  track(call);
+  return call;
 }

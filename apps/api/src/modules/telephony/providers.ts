@@ -19,7 +19,8 @@ export interface TelephonyProvider {
   searchNumbers(p: { country: string; type: 'local' | 'toll_free'; areaCode?: string; contains?: string; limit?: number }): Promise<AvailableNumber[]>;
   purchaseNumber(e164: string, webhooks: { voiceUrl: string; smsUrl: string; statusUrl?: string }): Promise<{ providerSid: string }>;
   releaseNumber(providerSid: string): Promise<void>;
-  clientToken(identity: string, ttlSeconds?: number): Promise<{ token: string; expiresIn: number }>;
+  /** `platform` selects the APNs/FCM push credential so native apps can receive incoming-call pushes. */
+  clientToken(identity: string, ttlSeconds?: number, platform?: 'ios' | 'android' | 'web'): Promise<{ token: string; expiresIn: number }>;
 }
 
 export class MockProvider implements TelephonyProvider {
@@ -109,12 +110,13 @@ export class TwilioProvider implements TelephonyProvider {
   }
   async releaseNumber(sid: string) { await this.req('DELETE', `/IncomingPhoneNumbers/${sid}.json`); }
   /** Twilio Voice SDK AccessToken (JWT with VoiceGrant). */
-  async clientToken(identity: string, ttl = 3600) {
+  async clientToken(identity: string, ttl = 3600, platform?: 'ios' | 'android' | 'web') {
     const c = config();
+    const pushCredential = platform === 'ios' ? c.TWILIO_PUSH_CREDENTIAL_IOS : platform === 'android' ? c.TWILIO_PUSH_CREDENTIAL_ANDROID : undefined;
     if (!c.TWILIO_API_KEY || !c.TWILIO_API_SECRET) throw new Error('TWILIO_API_KEY/SECRET required for client tokens');
     const now = Math.floor(Date.now() / 1000);
     const token = jwt.sign({
-      jti: `${c.TWILIO_API_KEY}-${now}`, grants: { identity, voice: { incoming: { allow: true }, outgoing: { application_sid: c.TWILIO_TWIML_APP_SID } } },
+      jti: `${c.TWILIO_API_KEY}-${now}`, grants: { identity, voice: { incoming: { allow: true }, outgoing: { application_sid: c.TWILIO_TWIML_APP_SID }, ...(pushCredential ? { push_credential_sid: pushCredential } : {}) } },
     }, c.TWILIO_API_SECRET, { issuer: c.TWILIO_API_KEY, subject: this.sid, expiresIn: ttl, header: { alg: 'HS256', typ: 'JWT', cty: 'twilio-fpa;v=1' } as any });
     return { token, expiresIn: ttl };
   }

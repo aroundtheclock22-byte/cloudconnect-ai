@@ -1,0 +1,3 @@
+# Store artwork is not needed by the Railway images (deploys upload `git archive`).
+apps/mobile/store export-ignore
+apps/mobile/native-extensions export-ignore

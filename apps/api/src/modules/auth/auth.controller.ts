@@ -59,6 +59,13 @@ export class AuthController {
 
   @Get('me') me(@CurrentUser() u: AuthUser) { return this.auth.me(u.userId!); }
 
+  /** Permanently deletes the signed-in user's account (also reachable from the mobile app's Settings tab). */
+  @HttpCode(204) @Throttle({ default: { limit: 5, ttl: 60_000 } }) @Delete('me')
+  async deleteMe(@CurrentUser() u: AuthUser, @Body() body: { password?: string }, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.auth.deleteAccount(u.userId!, typeof body?.password === 'string' ? body.password : undefined, meta(req));
+    res.clearCookie(COOKIE, { path: '/v1/auth' });
+  }
+
   @Post('mfa/setup') mfaSetup(@CurrentUser() u: AuthUser) { return this.auth.mfaSetup(u.userId!); }
   @HttpCode(200) @Post('mfa/enable') mfaEnable(@CurrentUser() u: AuthUser, @Body(z$(Code)) b: { code: string }) { return this.auth.mfaEnable(u.userId!, b.code); }
   @HttpCode(200) @Post('mfa/disable') mfaDisable(@CurrentUser() u: AuthUser, @Body(z$(Code)) b: { code: string }) { return this.auth.mfaDisable(u.userId!, b.code); }

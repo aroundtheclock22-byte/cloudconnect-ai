@@ -28,7 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   useEffect(() => {
-    if (!loading && !me && !path.startsWith('/login') && !path.startsWith('/meet')) router.replace('/login');
+    if (!loading && !me && !isPublicPath(path)) router.replace('/login');
   }, [loading, me, path, router]);
 
   const logout = async () => { await api('/v1/auth/logout', { method: 'POST' }).catch(() => undefined); setToken(null); setMe(null); router.replace('/login'); };
@@ -36,3 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={{ me, loading, reload, logout, can }}>{children}</Ctx.Provider>;
 }
 export const useAuth = () => useContext(Ctx);
+
+/** Pages reachable without signing in (store listings link to the legal pages). */
+export const PUBLIC_PATHS = ['/login', '/meet', '/auth', '/privacy', '/terms', '/support', '/delete-account'];
+export function isPublicPath(path: string) { return PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`)); }

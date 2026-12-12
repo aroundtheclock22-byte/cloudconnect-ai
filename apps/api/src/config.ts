@@ -22,6 +22,8 @@ const schema = z.object({
   TWILIO_TWIML_APP_SID: z.string().optional(),
   // Messaging Service holding the A2P 10DLC campaign; numbers bought in CloudConnect are added to it automatically.
   TWILIO_MESSAGING_SERVICE_SID: z.string().optional(),
+  TWILIO_PUSH_CREDENTIAL_IOS: z.string().optional(),       // CR… for the APNs VoIP certificate (mobile incoming calls)
+  TWILIO_PUSH_CREDENTIAL_ANDROID: z.string().optional(),   // CR… for the FCM service account
   TELNYX_API_KEY: z.string().optional(),
   TELNYX_PUBLIC_KEY: z.string().optional(),
   TELNYX_TEXML_APP_ID: z.string().optional(),

@@ -113,6 +113,33 @@ export class AuthService {
     return { ...this.toPublic(u), presence: u.presence, organization: org };
   }
 
+  /**
+   * Self-service account deletion (App Store guideline 5.1.1(v), Google Play account-deletion policy).
+   * Personal data is erased and the login is disabled; call/message records stay with the
+   * organization (the employer's business records), detached from the person's name.
+   */
+  async deleteAccount(userId: string, password: string | undefined, meta: { ip?: string; ua?: string }) {
+    const u = await this.db.one(`SELECT * FROM users WHERE id=$1 AND deleted_at IS NULL`, [userId]);
+    if (!u) throw new UnauthorizedException();
+    if (u.password_hash && !(await bcrypt.compare(password ?? '', u.password_hash))) throw new UnauthorizedException('Password is incorrect');
+    if (u.role === 'COMPANY_OWNER') {
+      const others = await this.db.one(
+        `SELECT count(*) FILTER (WHERE role='COMPANY_OWNER')::int owners, count(*)::int members FROM users WHERE org_id=$1 AND id<>$2 AND deleted_at IS NULL AND status<>'suspended'`, [u.org_id, userId]);
+      if (others.members > 0 && others.owners === 0) throw new ConflictException('You are the only owner of this organization. Make another member an owner first, then delete your account.');
+    }
+    await this.db.tx(null, async (c) => {
+      await c.query(`UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL`, [userId]);
+      await c.query(`DELETE FROM oauth_identities WHERE user_id=$1`, [userId]);
+      await c.query(`DELETE FROM devices WHERE user_id=$1 AND kind IN ('web','ios','android','windows','macos','linux')`, [userId]);
+      await c.query(`DELETE FROM contacts WHERE owner_id=$1`, [userId]);
+      await c.query(
+        `UPDATE users SET deleted_at=now(), status='suspended', email=$2, password_hash=NULL, first_name='Deleted', last_name='user',
+           title=NULL, department=NULL, avatar_url=NULL, presence='offline', presence_note=NULL, mfa_secret=NULL, mfa_enabled=false WHERE id=$1`,
+        [userId, `deleted-${userId}@deleted.invalid`]);
+    });
+    await this.audit.log({ orgId: u.org_id, actorId: userId, action: 'auth.account_deleted', ip: meta.ip, userAgent: meta.ua });
+  }
+
   async mfaSetup(userId: string) {
     const u = await this.db.one(`SELECT email, mfa_enabled FROM users WHERE id=$1`, [userId]);
     if (u.mfa_enabled) throw new BadRequestException('MFA already enabled');

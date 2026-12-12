@@ -127,8 +127,9 @@ export class CallControlController {
 
   /** WebRTC client token for the softphone (web, desktop, mobile). */
   @RequirePermissions('calls:make') @Get('telephony/token')
-  async token(@CurrentUser() u: AuthUser) {
+  async token(@CurrentUser() u: AuthUser, @Query('platform') platform?: string) {
     const identity = toClientName(u.userId!);
-    return { provider: this.svc.provider.name, identity, ...(await this.svc.provider.clientToken(identity)) };
+    const p = platform === 'ios' || platform === 'android' ? platform : 'web';
+    return { provider: this.svc.provider.name, identity, ...(await this.svc.provider.clientToken(identity, undefined, p)) };
   }
 }
