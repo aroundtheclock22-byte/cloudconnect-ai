@@ -40,7 +40,7 @@ Create a non-owner DB role `cloudconnect_app` for the API so Postgres RLS applie
 * `PUBLIC_URL` must equal the exact public origin — Twilio signatures cover the full URL.
 
 ## 5. Deploy
-Merges to `main` run CI (typecheck, unit, integration on Postgres, Playwright e2e, CodeQL/Trivy/gitleaks, Terraform validate, kustomize build), then build multi-arch signed images and deploy to **staging** automatically. **Production** requires approval and rolls out one region at a time (`deploy.yml`), running the `db-migrate` job first in the primary region and auto-rolling back on failed rollouts.
+Merges to `main` run CI (typecheck, unit, integration on Postgres, Playwright e2e, CodeQL/Trivy/gitleaks, Terraform validate, kustomize build), then build signed images (web: amd64 + arm64, API: amd64) and deploy to **staging** automatically. **Production** requires approval and rolls out one region at a time (`deploy.yml`), running the `db-migrate` job first in the primary region and auto-rolling back on failed rollouts.
 
 Manual equivalent:
 ```bash

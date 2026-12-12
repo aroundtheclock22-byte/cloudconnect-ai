@@ -85,8 +85,15 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: [test, e2e, security, iac]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions: { contents: read, packages: write, id-token: write }
-    strategy: { matrix: { app: [api, web] } }
+    strategy:
+      matrix:
+        include:
+          - { app: web, platforms: "linux/amd64,linux/arm64" }
+          # The API build crashes/hangs under QEMU arm64 emulation ("Illegal instruction"),
+          # and Railway builds from source on amd64, so the API image is amd64-only.
+          - { app: api, platforms: "linux/amd64" }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -96,7 +103,7 @@ jobs:
         with:
           context: .
           file: infra/docker/${{ matrix.app }}.Dockerfile
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ matrix.platforms }}
           push: true
           provenance: true
           sbom: true
