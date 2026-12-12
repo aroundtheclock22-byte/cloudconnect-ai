@@ -347,6 +347,11 @@ Once G'SUP ENT LLC has its D-U-N-S number (free from Dun & Bradstreet, about 5 b
   extra App IDs, an App Group and (for CarPlay) an Apple entitlement request, so they're best added in a later version.
 - **CarPlay:** calls already appear in CarPlay through CallKit. A dedicated CarPlay app needs Apple's approval of the
   CarPlay entitlement, which isn't required for this release.
+- **iOS build patch:** `apps/mobile/patches/expo-modules-jsi+58.0.24.patch` fixes a Swift 6.2 compile error
+  ("sending 'slot' risks causing data races") in Expo's `expo-modules-jsi` 58.0.24 on Xcode 26. It is applied
+  automatically on `npm install` (patch-package). When you upgrade Expo, delete the patch if the new version builds without it.
+- **CI:** the *Mobile builds* workflow compiles a Release Android bundle and an unsigned iOS simulator build on every
+  change to `apps/mobile`, so build breakages show up before you spend an EAS build.
 
 ## Regenerating screenshots
 
