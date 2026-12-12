@@ -62,6 +62,7 @@ jobs:
     permissions: { contents: read, security-events: write }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }  # gitleaks scans every commit in the push range
       - uses: github/codeql-action/init@v4
         with: { languages: javascript-typescript }
       - uses: github/codeql-action/analyze@v4
