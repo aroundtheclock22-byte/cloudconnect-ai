@@ -1,0 +1,134 @@
+# Codemagic cloud builds for the CloudConnect AI phone app (apps/mobile).
+# Builds a signed iPhone app on Codemagic's Macs (no Mac needed) and a signed Android bundle.
+# Setup steps for the Codemagic dashboard: docs/CODEMAGIC.md
+#
+# Nothing here submits an app for review. iOS goes to TestFlight; Android goes to the
+# Internal testing track as a draft. Submitting for public release is done by hand in each console.
+
+definitions:
+  mobile_env: &mobile_env
+    node: 22
+    vars:
+      BUNDLE_ID: ai.cloudconnect.app
+      PACKAGE_NAME: ai.cloudconnect.app
+      EXPO_NO_TELEMETRY: "1"
+      CI: "1"
+  install: &install
+    name: Install app dependencies
+    script: npm ci
+  google_services: &google_services
+    name: Add Firebase config for Android incoming-call push (optional)
+    script: |
+      # GOOGLE_SERVICES_JSON_B64 is optional: without it, incoming calls ring only while the app is open.
+      if [ -n "${GOOGLE_SERVICES_JSON_B64:-}" ]; then
+        echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > google-services.json
+        echo "google-services.json added"
+      else
+        echo "No GOOGLE_SERVICES_JSON_B64 set; building without Firebase push"
+      fi
+
+workflows:
+  ios-testflight:
+    name: CloudConnect AI - iPhone (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    working_directory: apps/mobile
+    integrations:
+      # Name of the App Store Connect API key added under Codemagic → Team integrations → Developer Portal.
+      app_store_connect: CloudConnect ASC key
+    environment:
+      <<: *mobile_env
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: ai.cloudconnect.app
+      groups:
+        - app_store   # optional: APP_STORE_APPLE_ID
+    scripts:
+      - *install
+      - name: Pick the next iOS build number
+        script: |
+          # APP_STORE_APPLE_ID = the app's numeric Apple ID (App Store Connect → App Information), set in the app_store group.
+          LATEST=""
+          if [ -n "${APP_STORE_APPLE_ID:-}" ]; then
+            LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null | tail -1 | tr -dc '0-9')
+          fi
+          if [ -z "$LATEST" ]; then LATEST=$(( ${BUILD_NUMBER:-1} - 1 )); fi
+          echo "IOS_BUILD_NUMBER=$((LATEST + 1))" >> "$CM_ENV"
+          echo "iOS build number: $((LATEST + 1))"
+      - name: Generate the iOS project
+        script: npx expo prebuild --platform ios
+      - name: Apply signing profiles
+        script: xcode-project use-profiles
+      - name: Build the IPA
+        script: |
+          xcode-project build-ipa \
+            --workspace ios/CloudConnectAI.xcworkspace \
+            --scheme CloudConnectAI
+    artifacts:
+      # Artifact paths are relative to the repository root, not working_directory.
+      - apps/mobile/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
+
+  android-play-internal:
+    name: CloudConnect AI - Android (Play internal testing)
+    instance_type: linux_x2
+    max_build_duration: 60
+    working_directory: apps/mobile
+    environment:
+      <<: *mobile_env
+      java: 17
+      android_signing:
+        # Upload keystore reference name in Codemagic → Team settings → Code signing identities → Android keystores.
+        - cloudconnect_upload_key
+      groups:
+        # Holds GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (Play Console service account JSON) and,
+        # optionally, GOOGLE_SERVICES_JSON_B64.
+        - google_play
+    scripts:
+      - *install
+      - *google_services
+      - name: Pick the next Android version code
+        script: |
+          LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" 2>/dev/null | tail -1 | tr -dc '0-9')
+          if [ -z "$LATEST" ]; then LATEST=$(( ${BUILD_NUMBER:-1} - 1 )); fi
+          echo "ANDROID_VERSION_CODE=$((LATEST + 1))" >> "$CM_ENV"
+          echo "Android version code: $((LATEST + 1))"
+      - name: Generate the Android project
+        script: npx expo prebuild --platform android --no-install
+      - name: Sign release builds with the upload key
+        script: |
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          // Added by codemagic.yaml: sign release builds with the Play upload key from Codemagic.
+          android {
+              signingConfigs {
+                  codemagicUpload {
+                      storeFile file(System.getenv("CM_KEYSTORE_PATH"))
+                      storePassword System.getenv("CM_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("CM_KEY_ALIAS")
+                      keyPassword System.getenv("CM_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.codemagicUpload
+                  }
+              }
+          }
+          GRADLE
+      - name: Build the app bundle (AAB)
+        script: cd android && ./gradlew bundleRelease --no-daemon
+    artifacts:
+      - apps/mobile/android/app/build/outputs/bundle/release/*.aab
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true

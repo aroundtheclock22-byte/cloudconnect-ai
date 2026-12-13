@@ -8,6 +8,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  *   API_URL / WEB_URL     — backend and web app (default: production on Railway)
  *   EAS_PROJECT_ID        — from `eas init` (also written to extra.eas.projectId)
  *   GOOGLE_SERVICES_JSON  — path to Firebase's google-services.json; enables Android incoming-call push.
+ *   IOS_BUILD_NUMBER / ANDROID_VERSION_CODE — store build numbers for Codemagic builds (EAS manages its own).
  *                           On EAS, upload it as a file secret named GOOGLE_SERVICES_JSON.
  */
 const API_URL = process.env.API_URL ?? 'https://api-production-f43f6.up.railway.app';
@@ -29,7 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: '#ffffff',
   ios: {
     bundleIdentifier: 'ai.cloudconnect.app',
-    buildNumber: '1',
+    buildNumber: process.env.IOS_BUILD_NUMBER || '1',
     supportsTablet: false,
     icon: './assets/icon.png',
     config: { usesNonExemptEncryption: false },
@@ -52,7 +53,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: 'ai.cloudconnect.app',
-    versionCode: 1,
+    versionCode: Number(process.env.ANDROID_VERSION_CODE) || 1,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       monochromeImage: './assets/adaptive-icon-monochrome.png',
