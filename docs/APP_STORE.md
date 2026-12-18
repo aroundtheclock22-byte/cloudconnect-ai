@@ -116,7 +116,7 @@ Your business phone number on Android: calls, texts and AI voicemail summaries.
 and leaving the rest as is.
 
 **App category:** Business. **Tags:** Business communication, Productivity.
-**Contact details:** the support email you set as `SUPPORT_EMAIL` (step 1), website as above.
+**Contact details:** support email gsup0208@gmail.com (also set as `SUPPORT_EMAIL`, step 1), website as above.
 
 ---
 
@@ -217,7 +217,7 @@ Steps 2 and 3 need identity checks, so start them first.
 Both stores require a support contact that is answered.
 
 1. Railway → project **CloudConnect** → environment **production** → service **web** → **Variables**.
-2. Add `SUPPORT_EMAIL` = the inbox you want customers and reviewers to use.
+2. Add `SUPPORT_EMAIL` = `gsup0208@gmail.com` (chosen Dec 18 as the support inbox for customers and reviewers).
    Optional: `COMPANY_NAME` = your legal business name (shown on the Privacy and Terms pages).
 3. Click **Deploy** to apply the staged change. Check https://web-production-0cf2f5.up.railway.app/support shows the email.
 
