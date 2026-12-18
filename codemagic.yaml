@@ -78,7 +78,7 @@ workflows:
 
   android-play-internal:
     name: CloudConnect AI - Android (Play internal testing)
-    instance_type: linux_x2
+    instance_type: mac_mini_m2  # free plan includes Mac mini M2 only
     max_build_duration: 60
     working_directory: apps/mobile
     environment:
@@ -140,7 +140,7 @@ workflows:
     # Team settings → Code signing identities → Android keystores (reference cloudconnect_upload_key)
     # so android-play-internal can sign later builds. Nothing is published from here.
     name: CloudConnect AI - Android first build (makes upload key)
-    instance_type: linux_x2
+    instance_type: mac_mini_m2  # free plan includes Mac mini M2 only
     max_build_duration: 60
     working_directory: apps/mobile
     environment:
