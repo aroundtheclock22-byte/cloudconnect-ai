@@ -192,7 +192,14 @@ workflows:
           GRADLE
       - name: Build the app bundle (AAB)
         script: cd android && ./gradlew bundleRelease --no-daemon
+      - name: Collect the files to download
+        script: |
+          set +x
+          OUT=/tmp/cloudconnect-artifacts
+          mkdir -p "$OUT"
+          find "$CM_BUILD_DIR" -path '*/outputs/bundle/release/*.aab' -exec cp {} "$OUT/" \;
+          cp "$CM_BUILD_DIR/upload-key/cloudconnect-upload.jks" "$CM_BUILD_DIR/upload-key/upload-key-passwords.txt" "$OUT/"
+          ls -l "$OUT"
     artifacts:
-      - apps/mobile/android/app/build/outputs/bundle/release/*.aab
-      - upload-key/cloudconnect-upload.jks
-      - upload-key/upload-key-passwords.txt
+      # Absolute path, like the iOS workflow's /tmp logs, so the files are found whatever the working directory.
+      - /tmp/cloudconnect-artifacts/*
