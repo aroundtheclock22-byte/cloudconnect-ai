@@ -60,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundColor: '#2550EB',
     },
     ...(googleServicesFile ? { googleServicesFile } : {}),
-    permissions: ['RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'BLUETOOTH_CONNECT', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'VIBRATE'],
+    permissions: ['com.google.android.gms.permission.AD_ID', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'BLUETOOTH_CONNECT', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'VIBRATE'],
     blockedPermissions: [
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.READ_EXTERNAL_STORAGE',
