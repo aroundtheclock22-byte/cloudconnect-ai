@@ -49,5 +49,8 @@
     "react-dom": "19.3.0",
     "react-native-web": "~0.21.4",
     "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "plist": "^5.0.1"
   }
 }
