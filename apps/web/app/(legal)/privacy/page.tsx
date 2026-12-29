@@ -34,6 +34,7 @@ export default function Privacy() {
         <li><strong>Security logs:</strong> IP address, browser or device type and sign-in times, used to protect accounts and investigate abuse.</li>
       </ul>
       <p>We do not use advertising identifiers, show ads, track you across other companies&apos; apps or websites, or sell personal data.</p>
+      <p>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text messaging originator opt-in data and consent will not be shared with any third parties. See the <a href="/sms-terms">SMS terms</a>.</p>
 
       <h2>How we use it</h2>
       <ul>

@@ -11,6 +11,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           <Link href="/" className="mr-auto font-semibold text-brand-700">CloudConnect AI</Link>
           <Link href="/privacy" className="text-slate-600 hover:text-slate-900">Privacy</Link>
           <Link href="/terms" className="text-slate-600 hover:text-slate-900">Terms</Link>
+          <Link href="/sms-terms" className="text-slate-600 hover:text-slate-900">SMS terms</Link>
           <Link href="/support" className="text-slate-600 hover:text-slate-900">Support</Link>
           <Link href="/delete-account" className="text-slate-600 hover:text-slate-900">Delete account</Link>
         </nav>
