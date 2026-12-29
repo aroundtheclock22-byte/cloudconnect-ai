@@ -51,6 +51,7 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
-    "plist": "^5.0.1"
+    "plist": "^5.0.1",
+    "node-forge": "^1.5.0"
   }
 }
